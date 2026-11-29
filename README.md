@@ -4,7 +4,9 @@
 
 面向 iPhone 的第三方车辆辅助工具：车况卡片、远程车控、蓝牙数字钥匙、无感开关锁、桌面小组件与实时活动。
 
-**当前测试版：0.90.1（115）｜iOS 15.0 及以上｜主要围绕 2026 款 MG4 测试。**
+**当前测试版：0.90.2（116）｜iOS 15.0 及以上｜主要围绕 2026 款 MG4 测试。**
+
+0.90.2（116）：离车锁车回执未确认时核对实车锁态，保留暂停保护。新增自动充电记账和手机轨迹蓝牙联动。修复文件选图和整车贴图导入，恢复锁屏实时活动车况。679 项单元测试、25 项界面测试零失败。真机和实车待验。[本版使用与验收](docs/0.90.2测试操作说明.md)。
 
 0.90.1（115）：精简锁屏实时活动，调整灵动岛边距。修复自定义照片和整车贴图文件导入。临时下车移到蓝牙钥匙页并加入 Siri 和 NFC，iCloud 共享登录归入 iCloud。明确的认证时序异常只重连一次。676 项单元测试和 24 项界面测试零失败。真机和实车待验。[本版使用与验收](docs/0.90.1测试操作说明.md)。
 
@@ -37,6 +39,8 @@
 **严禁营利性与商业性使用。** 下载安装、阅读或分享前，请先阅读 [非商业使用与禁止营利协议](LICENSE)。
 
 [安装与使用](docs/INSTALL.md) · [免责声明](docs/DISCLAIMER.md) · [更新日志](CHANGELOG.md) · [公开范围](docs/SOURCE-SCOPE.md) · [版权声明](COPYRIGHT.md)
+
+0.90.2 直接下载：[主程序（带小组件）IPA](https://github.com/alanpfx/MGControl-Public/releases/download/v0.90.2/MGControl-V0.90.2-widget-ready-unsigned.ipa) · [TrollStore 专用 IPA](https://github.com/alanpfx/MGControl-Public/releases/download/v0.90.2/MGControl-V0.90.2-widget-trollstore-appgroups.ipa)。
 
 0.90.1 直接下载：[主程序（带小组件）IPA](https://github.com/alanpfx/MGControl-Public/releases/download/v0.90.1/MGControl-V0.90.1-widget-ready-unsigned.ipa) · [TrollStore 专用 IPA](https://github.com/alanpfx/MGControl-Public/releases/download/v0.90.1/MGControl-V0.90.1-widget-trollstore-appgroups.ipa)。
 
