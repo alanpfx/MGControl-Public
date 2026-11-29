@@ -28,7 +28,7 @@
       "timeout-minutes": 75,
       "env": {
         "DEVELOPER_DIR": "/Applications/Xcode_26.3.app/Contents/Developer",
-        "REVIEW_SOURCE_SHA": "fe39f93bc150e62d7f482fee15c5d2f4436560d8"
+        "REVIEW_SOURCE_SHA": "8513d02d1a01b4e05916f977f919b79f5a04acbc"
       },
       "steps": [
         {
