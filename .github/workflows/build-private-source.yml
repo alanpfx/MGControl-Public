@@ -50,7 +50,7 @@
           "uses": "actions/checkout@v6",
           "with": {
             "repository": "alanpfx/MGControl",
-            "ref": "912546a9a5667266d147c550d5b6aade384141b3",
+            "ref": "a07c3fcd2511007cbed9b6a98a74ce06aa461360",
             "token": "${{ secrets.MGCONTROL_SOURCE_TOKEN }}",
             "persist-credentials": false,
             "path": "_private/source",
