@@ -1,0 +1,28 @@
+{
+  "version": "0.90.5",
+  "build": "119",
+  "build_run": "https://github.com/alanpfx/MGControl-Public/actions/runs/46599041587",
+  "release": "https://github.com/alanpfx/MGControl-Public/releases/tag/v0.90.5",
+  "assets": [
+    {
+      "name": "MGControl-V0.90.5-widget-ready-unsigned.ipa",
+      "sha256": "abc794843ff2d5814be148ad872a4453652a7625d9d5b179abfb12eee00e7f8a",
+      "bytes": 42625121
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sha256": "371d4f7f1b9338b565a3d13e8b289a16691abbb55c738f98e24cc78c31785767",
+      "bytes": 110
+    },
+    {
+      "name": "LICENSE.txt",
+      "sha256": "a7a325e8a1ddb2dfae323ede4b67543ee1f439753d1e2bff4be7e09b24ef3370",
+      "bytes": 4787
+    },
+    {
+      "name": "COPYRIGHT.txt",
+      "sha256": "3a3946b74918759a69248c02651d4cd4099521be4591df165cf7adbcd05dec10",
+      "bytes": 886
+    }
+  ]
+}
