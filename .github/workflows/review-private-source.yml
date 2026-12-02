@@ -28,7 +28,7 @@
       "timeout-minutes": 75,
       "env": {
         "DEVELOPER_DIR": "/Applications/Xcode_26.3.app/Contents/Developer",
-        "REVIEW_SOURCE_SHA": "3884b51d61512e6d0fb9985ae0e747c4410e8c54",
+        "REVIEW_SOURCE_SHA": "c0de0a5750e3d2fed178b0a587d0e02c88a1864e",
         "MGCONTROL_ACCESSORY_MIGRATION": "1"
       },
       "steps": [
