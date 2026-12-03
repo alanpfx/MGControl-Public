@@ -5,9 +5,9 @@ import os,sys,json,zipfile,plistlib,hashlib,struct,subprocess,tempfile,urllib.re
 from ipa_permissions import normalized
 GROUP='group.aa470567aa802a25.1'
 REPO='alanpfx/MGControl-Public';BASE='https://api.github.com/repos/'+REPO
-TOKEN=os.environ['GH_TOKEN'];VERSION=os.environ.get('APP_VERSION','0.61')
+VERSION=os.environ.get('APP_VERSION','0.61')
 def api(path,data=None,method='GET'):
- req=urllib.request.Request(BASE+path,data=None if data is None else json.dumps(data).encode(),method=method,headers={'Authorization':'Bearer '+TOKEN,'Accept':'application/vnd.github+json','Content-Type':'application/json','User-Agent':'MGControl-groups-preparation'})
+ req=urllib.request.Request(BASE+path,data=None if data is None else json.dumps(data).encode(),method=method,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','Content-Type':'application/json','User-Agent':'MGControl-groups-preparation'})
  with urllib.request.urlopen(req,timeout=90) as r:return json.load(r)
 def sections(data):
  assert data[:4]==b'\xcf\xfa\xed\xfe'
@@ -21,14 +21,19 @@ def sections(data):
      assert fileoff+length<=len(data);result[name]=hashlib.sha256(data[fileoff:fileoff+length]).hexdigest()
   offset+=size
  return result
-release=api('/releases/tags/v'+VERSION)
-name=f'MGControl-V{VERSION}-widget-ready-unsigned.ipa'
-asset=next(a for a in release['assets'] if a['name']==name)
 MAX_IPA_BYTES=64*1024*1024
-assert 0 < asset['size'] <= MAX_IPA_BYTES, 'Installer exceeds bounded download size'
-with urllib.request.urlopen(asset['browser_download_url'],timeout=120) as r:source=r.read(MAX_IPA_BYTES+1)
-assert len(source)==asset['size'] and len(source)<=MAX_IPA_BYTES, 'Incomplete or oversized installer'
-assert 'sha256:'+hashlib.sha256(source).hexdigest()==asset['digest']
+local_installer=os.environ.get('TROLLSTORE_LOCAL_INSTALLER')
+if local_installer:
+ with Path(local_installer).open('rb') as handle:source=handle.read(MAX_IPA_BYTES+1)
+ assert 0 < len(source) <= MAX_IPA_BYTES, 'Installer exceeds bounded input size'
+else:
+ release=api('/releases/tags/v'+VERSION)
+ name=f'MGControl-V{VERSION}-widget-ready-unsigned.ipa'
+ asset=next(a for a in release['assets'] if a['name']==name)
+ assert 0 < asset['size'] <= MAX_IPA_BYTES, 'Installer exceeds bounded download size'
+ with urllib.request.urlopen(asset['browser_download_url'],timeout=120) as r:source=r.read(MAX_IPA_BYTES+1)
+ assert len(source)==asset['size'] and len(source)<=MAX_IPA_BYTES, 'Incomplete or oversized installer'
+ assert 'sha256:'+hashlib.sha256(source).hexdigest()==asset['digest']
 out=Path('appgroups-output');out.mkdir(exist_ok=True)
 sourcepath=out/'input.ipa';sourcepath.write_bytes(source)
 check_public_ipa(sourcepath)
@@ -78,6 +83,10 @@ sourcepath.unlink()
 proof['sha256']=hashlib.sha256(dest.read_bytes()).hexdigest()
 manifest=out/'TrollStore-AppGroups-verification.json';manifest.write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 checksum=out/'SHA256SUMS-trollstore-appgroups.txt';checksum.write_text(proof['sha256']+'  '+dest.name+'\n',encoding='utf8')
+if local_installer:
+ print('Prepared scoped TrollStore App Groups installer for local verification.')
+ sys.exit(0)
+TOKEN=os.environ['GH_TOKEN']
 for path in [dest,manifest,checksum]:
  data=path.read_bytes();digest='sha256:'+hashlib.sha256(data).hexdigest();old=next((a for a in release['assets'] if a['name']==path.name),None)
  if old:assert old.get('digest')==digest;continue

@@ -1,0 +1,65 @@
+name: Build owner accessory migration trial
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: mgcontrol-accessory-migration-trial
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/main' && github.actor == 'alanpfx'
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      EXPECTED_APP_VERSION: "0.91"
+      EXPECTED_APP_BUILD: "123"
+      MGCONTROL_ACCESSORY_MIGRATION: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: public-build
+      - name: Read pinned private source
+        uses: actions/checkout@v6
+        with:
+          repository: alanpfx/MGControl
+          ref: 268248e55a3fcba812bad3faf56e144d68cf0192
+          token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: _private/source
+          fetch-depth: 1
+      - name: Run iOS regression and build the widget installer
+        run: bash public-build/build-support/build.sh
+      - name: Prepare owner-only packages
+        env:
+          APP_VERSION: "0.91"
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p _private/trial public-output/trial
+          export TROLLSTORE_LOCAL_INSTALLER="$PWD/public-output/installers/MGControl-V0.91-widget-unsigned.ipa"
+          python3 public-build/build-support/trollstore-appgroups.py > _private/logs/trollstore-trial.log 2>&1
+          cp "$TROLLSTORE_LOCAL_INSTALLER" public-output/installers/SHA256SUMS.txt _private/trial/
+          cp appgroups-output/MGControl-V0.91-widget-trollstore-appgroups.ipa \
+            appgroups-output/SHA256SUMS-trollstore-appgroups.txt \
+            appgroups-output/TrollStore-AppGroups-verification.json _private/trial/
+          tar -czf _private/trial-installers.tar.gz -C _private/trial .
+          openssl cms -encrypt -binary -aes-256-cbc -outform DER \
+            -in _private/trial-installers.tar.gz -out public-output/trial/trial-installers.p7m \
+            public-build/build-support/diagnostics-build66-certificate.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MGControl-accessory-migration-trial-encrypted
+          path: public-output/trial/trial-installers.p7m
+          if-no-files-found: error
+          retention-days: 3
+      - name: Encrypt owner diagnostics
+        if: always()
+        run: bash public-build/build-support/encrypt-diagnostics.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MGControl-0.91-encrypted-diagnostics
+          path: public-output/diagnostics/build-logs.p7m
+          retention-days: 3
