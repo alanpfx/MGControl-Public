@@ -34,7 +34,11 @@ export_failed_previews() {
   fi
 }
 trap export_failed_previews EXIT
+if [[ "${MGCONTROL_TRIAL_TEST_RETRY:-0}" == 1 ]]; then
+  set -- -retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES
+fi
 quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
+  "$@" \
   -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \

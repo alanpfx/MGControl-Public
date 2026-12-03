@@ -15,6 +15,7 @@ jobs:
       EXPECTED_APP_VERSION: "0.91.1"
       EXPECTED_APP_BUILD: "124"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
+      MGCONTROL_TRIAL_TEST_RETRY: "1"
     steps:
       - uses: actions/checkout@v6
         with:
