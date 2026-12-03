@@ -1,8 +1,8 @@
 from public_boundary import check_public_ipa
 """Publish verified public-run installers without exposing private source or logs."""
-from ipa_permissions import normalized
+from login_bootstrap import load_release_bootstrap, package_login_bootstrap
 from pathlib import Path
-import os,json,urllib.request,urllib.error,urllib.parse,hashlib,zipfile,io,re,base64,sys
+import os,json,urllib.request,urllib.error,urllib.parse,hashlib,zipfile,re,base64,sys
 
 REPO='alanpfx/MGControl-Public'
 BASE='https://api.github.com/repos/'+REPO
@@ -60,28 +60,13 @@ assert re.match(r'# MGControl '+re.escape(version)+r'（'+re.escape(build)+r'）
 changelog=(ROOT/'CHANGELOG.md').read_text(encoding='utf8')
 assert f'## {version}（{build}）' in changelog,'Prepare matching changelog before building'
 
-# Bootstrap contains application parameters already distributed in public 0.54,
-# never a personal login session, VIN, safety PIN or digital-key material.
-bootstrap_url='https://github.com/'+REPO+'/releases/download/v0.54/MGControl-V0.54-app-only-ready-unsigned.ipa'
-with urllib.request.urlopen(urllib.request.Request(bootstrap_url,headers={'User-Agent':'MGControl-release'}),timeout=60) as r:old=r.read(16*1024*1024)
-assert hashlib.sha256(old).hexdigest()=='89e6ca0c5905d44cdbea06715196a7c9b82f54e439a02596ee93f2155c11448d'
-resource='Payload/MGControl.app/MGControl-Login-Configuration.json'
-with zipfile.ZipFile(io.BytesIO(old)) as z:configuration=z.read(resource)
-c=json.loads(configuration);assert set(c)=={'accountSigningKey','vehicleSigningKey','captchaID'}
-assert all(isinstance(v,str) and 1<=len(v)<=1024 for v in c.values())
+configuration=load_release_bootstrap()
 
 assets=[]
 for variant in variants:
  p=next(p for p in files if p.name.endswith('-'+variant+'-unsigned.ipa'))
  name=f'MGControl-V{version}-{variant}-ready-unsigned.ipa';dest=OUT/name
- with zipfile.ZipFile(p) as src,zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as dst:
-  for entry in src.infolist():
-   if entry.filename!=resource:dst.writestr(normalized(entry,src.read(entry)),src.read(entry))
-  item=zipfile.ZipInfo(resource,date_time=(2026,1,1,0,0,0));item.compress_type=zipfile.ZIP_DEFLATED;dst.writestr(normalized(item,configuration),configuration)
- with zipfile.ZipFile(dest) as z:
-  assert z.testzip() is None and z.read(resource)==configuration
-  with zipfile.ZipFile(p) as original:
-   assert all(z.read(n)==original.read(n) for n in original.namelist() if n!=resource)
+ package_login_bootstrap(p,dest,configuration)
  assets.append((name,dest.read_bytes()))
 checks=''.join(hashlib.sha256(data).hexdigest()+'  '+name+'\n' for name,data in assets)
 assets += [('SHA256SUMS.txt',checks.encode()),('LICENSE.txt',(ROOT/'LICENSE').read_bytes()),('COPYRIGHT.txt',(ROOT/'COPYRIGHT.md').read_bytes())]

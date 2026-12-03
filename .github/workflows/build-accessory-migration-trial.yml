@@ -12,8 +12,8 @@ jobs:
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      EXPECTED_APP_VERSION: "0.91"
-      EXPECTED_APP_BUILD: "123"
+      EXPECTED_APP_VERSION: "0.91.1"
+      EXPECTED_APP_BUILD: "124"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
     steps:
       - uses: actions/checkout@v6
@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: 268248e55a3fcba812bad3faf56e144d68cf0192
+          ref: 3a8c3b0fdd059cbddcb77980487b824467c976af
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
@@ -33,17 +33,24 @@ jobs:
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
-          APP_VERSION: "0.91"
+          APP_VERSION: ${{ env.EXPECTED_APP_VERSION }}
         run: |
           set -euo pipefail
           umask 077
+          python3 -m unittest discover -s public-build/build-support -p 'test_login_bootstrap.py'
           mkdir -p _private/trial public-output/trial
-          export TROLLSTORE_LOCAL_INSTALLER="$PWD/public-output/installers/MGControl-V0.91-widget-unsigned.ipa"
+          name="MGControl-V${APP_VERSION}-widget-ready-unsigned.ipa"
+          trollstore_name="MGControl-V${APP_VERSION}-widget-trollstore-appgroups.ipa"
+          export TROLLSTORE_LOCAL_INSTALLER="$PWD/_private/trial/$name"
+          python3 public-build/build-support/login_bootstrap.py package \
+            "public-output/installers/MGControl-V${APP_VERSION}-widget-unsigned.ipa" "$TROLLSTORE_LOCAL_INSTALLER"
           python3 public-build/build-support/trollstore-appgroups.py > _private/logs/trollstore-trial.log 2>&1
-          cp "$TROLLSTORE_LOCAL_INSTALLER" public-output/installers/SHA256SUMS.txt _private/trial/
-          cp appgroups-output/MGControl-V0.91-widget-trollstore-appgroups.ipa \
+          cp "appgroups-output/$trollstore_name" \
             appgroups-output/SHA256SUMS-trollstore-appgroups.txt \
             appgroups-output/TrollStore-AppGroups-verification.json _private/trial/
+          python3 public-build/build-support/login_bootstrap.py verify-pair \
+            "$TROLLSTORE_LOCAL_INSTALLER" "_private/trial/$trollstore_name"
+          (cd _private/trial && shasum -a 256 "$name" > SHA256SUMS.txt)
           tar -czf _private/trial-installers.tar.gz -C _private/trial .
           openssl cms -encrypt -binary -aes-256-cbc -outform DER \
             -in _private/trial-installers.tar.gz -out public-output/trial/trial-installers.p7m \
@@ -60,6 +67,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGControl-0.91-encrypted-diagnostics
+          name: MGControl-${{ env.EXPECTED_APP_VERSION }}-encrypted-diagnostics
           path: public-output/diagnostics/build-logs.p7m
           retention-days: 3

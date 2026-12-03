@@ -10,4 +10,4 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 build-support/public_boundary.py
-      - run: python3 -m unittest discover -s build-support -p test_public_boundary.py
+      - run: python3 -m unittest discover -s build-support -p 'test_*.py'
