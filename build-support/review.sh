@@ -37,7 +37,15 @@ export_failed_previews() {
   fi
 }
 trap export_failed_previews EXIT
+test_scope=()
+summary_scope=()
+if [[ -n "${REVIEW_UI_CASE:-}" ]]; then
+  [[ "$REVIEW_UI_CASE" =~ ^test[A-Za-z0-9_]+$ ]]
+  test_scope=(-only-testing:MGControlTests "-only-testing:MGControlUITests/ControlInteractionTests/$REVIEW_UI_CASE")
+  summary_scope=(--ui-case "$REVIEW_UI_CASE")
+fi
 quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
+  "${test_scope[@]}" \
   -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
@@ -45,5 +53,5 @@ quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -conf
 quiet previews xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path "$LOGS/previews"
 trap - EXIT
 quiet summary python3 "$SUPPORT/review-results.py" summary --version-file version.json --log "$LOGS/tests.log" \
-  --source-sha "$REVIEW_SOURCE_SHA" --output "$ROOT/public-output/review/summary.json"
+  --source-sha "$REVIEW_SOURCE_SHA" --output "$ROOT/public-output/review/summary.json" "${summary_scope[@]}"
 echo "Native unit and UI checks passed. No IPA or release was generated."
