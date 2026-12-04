@@ -12,8 +12,8 @@ jobs:
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      EXPECTED_APP_VERSION: "0.91.2"
-      EXPECTED_APP_BUILD: "125"
+      EXPECTED_APP_VERSION: "0.91.3"
+      EXPECTED_APP_BUILD: "126"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
       MGCONTROL_TRIAL_TEST_RETRY: "1"
     steps:
@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: 9166cf1bfa6491c8650bad15aeebeef8175c3979
+          ref: e10a3b3d010a20f0b9ccb9d9073cc3e842e4b26d
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
