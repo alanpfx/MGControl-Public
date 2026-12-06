@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: mgcontrol-owner-installers
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[supersede owner-run]') }}
 jobs:
   build:
     if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/main' && github.actor == 'alanpfx'
@@ -29,7 +29,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: c03e9af80f337fd3c20904a96b6dee4a89e61d33
+          ref: 74ed78950c73525713e47daf35989ac20fe57873
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
