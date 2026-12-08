@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      EXPECTED_APP_VERSION: "0.91.7"
-      EXPECTED_APP_BUILD: "130"
-      MGCONTROL_ACCESSORY_MIGRATION: "0"
-      MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION: "130"
+      EXPECTED_APP_VERSION: "0.91.8"
+      EXPECTED_APP_BUILD: "131"
+      MGCONTROL_ACCESSORY_MIGRATION: "1"
+      MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION: "131"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,12 +29,12 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: 4076cb1594a943925e64778ac4ede897e05d675c
+          ref: 8c1b380f53a388b3fd3364f11d5883694c112b74
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Compile the standard Bluetooth widget installer without regression for build 130
+      - name: Compile the accessory authorization widget installer without regression for build 131
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
