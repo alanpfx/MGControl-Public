@@ -20,15 +20,15 @@ if ! command -v xcodegen >/dev/null; then quiet dependencies brew install xcodeg
 quiet generate python3 scripts/upgrade_v02.py
 quiet configuration python3 scripts/validate_v02.py
 quiet version-consistency python3 scripts/check_version_consistency.py
-if [[ "${MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION:-}" != 131 || "${EXPECTED_APP_BUILD:-}" != 131 ]]; then
+if [[ "${MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION:-}" != 132 || "${EXPECTED_APP_BUILD:-}" != 132 ]]; then
   quiet version-tests python3 scripts/test_version_gate.py
   quiet build-support-tests python3 -m unittest discover -s scripts -p 'test_*.py' -q
 fi
 quiet encoding python3 scripts/check_source_encoding.py
 quiet project xcodegen generate --spec project-v02.json
 quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project MGControl.xcodeproj -alltargets -configuration Release -sdk iphoneos > build-settings.json && python3 scripts/check_v02_settings.py build-settings.json'
-if [[ "${MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION:-}" == 131 && "${EXPECTED_APP_BUILD:-}" == 131 ]]; then
-  echo "Owner build 131: regression skipped by request."
+if [[ "${MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION:-}" == 132 && "${EXPECTED_APP_BUILD:-}" == 132 ]]; then
+  echo "Owner build 132: regression skipped by request."
 else
   SIMULATOR_ID=$(python3 scripts/select_simulator.py 2>"$LOGS/simulator.log")
   quiet simulator-boot python3 "$ROOT/public-build/build-support/boot-simulator.py" "$SIMULATOR_ID"
