@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Compile the widget installer without regression for build 130
+      - name: Compile the standard Bluetooth widget installer without regression for build 130
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
