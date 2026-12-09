@@ -16,10 +16,9 @@ jobs:
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      EXPECTED_APP_VERSION: "0.91.10"
-      EXPECTED_APP_BUILD: "133"
+      EXPECTED_APP_VERSION: "0.91.11"
+      EXPECTED_APP_BUILD: "134"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
-      MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION: "133"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -29,12 +28,12 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: e85579327b239143c2bc4893523c486088529d1b
+          ref: ffd627efebbd7cd879d73e732c3ffbfc68083661
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Compile the accessory authorization widget installer without regression for build 133
+      - name: Run full regression and compile widget installer for build 134
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
