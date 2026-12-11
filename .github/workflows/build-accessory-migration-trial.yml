@@ -12,8 +12,8 @@ concurrency:
 jobs:
   build:
     if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/main' && github.actor == 'alanpfx'
-    runs-on: macos-15
-    timeout-minutes: 120
+    runs-on: macos-15-intel
+    timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       EXPECTED_APP_VERSION: "0.92"
