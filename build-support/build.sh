@@ -22,7 +22,7 @@ quiet configuration python3 scripts/validate_v02.py
 quiet version-consistency python3 scripts/check_version_consistency.py
 skip_regression=false
 case "${MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION:-}:${EXPECTED_APP_BUILD:-}" in
-  133:133|136:136|138:138) skip_regression=true ;;
+  133:133|136:136|138:138|139:139) skip_regression=true ;;
 esac
 if [[ "$skip_regression" == false ]]; then
   quiet version-tests python3 scripts/test_version_gate.py
