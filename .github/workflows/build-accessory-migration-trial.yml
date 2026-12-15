@@ -16,8 +16,8 @@ jobs:
     timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      EXPECTED_APP_VERSION: "0.92.3"
-      EXPECTED_APP_BUILD: "139"
+      EXPECTED_APP_VERSION: "0.93.1"
+      EXPECTED_APP_BUILD: "141"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
     steps:
       - uses: actions/checkout@v6
@@ -28,14 +28,14 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: dba958f57a0afcd9dad942365f5d08707b540567
+          ref: 21a7bdc4bc74ac96084a50b0e467041ddf848159
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Skip regression by owner request and compile widget installer for build 139
+      - name: Skip regression by owner request and compile widget installer for build 141
         env:
-          MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION: "139"
+          MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION: "141"
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
