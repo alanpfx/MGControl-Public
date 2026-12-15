@@ -8,7 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-142-regression' && github.actor == 'alanpfx'
+    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-142-targeted' && github.actor == 'alanpfx'
     runs-on: macos-15
     timeout-minutes: 120
     env:
@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Run full unit and UI regression, then compile widget installer for build 142
+      - name: Run targeted unit and UI tests, then compile widget installer for build 142
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
