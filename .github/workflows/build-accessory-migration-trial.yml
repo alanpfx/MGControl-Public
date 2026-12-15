@@ -11,13 +11,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[supersede owner-run]') }}
 jobs:
   build:
-    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-143-no-regression' && github.actor == 'alanpfx'
+    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-144-no-regression' && github.actor == 'alanpfx'
     runs-on: macos-15
     timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       EXPECTED_APP_VERSION: "0.93.3"
-      EXPECTED_APP_BUILD: "143"
+      EXPECTED_APP_BUILD: "144"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
     steps:
       - uses: actions/checkout@v6
@@ -28,14 +28,14 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: cad9fdd574239fa24b0c692a7fdce62f395c1a23
+          ref: c6a74b9224e2ebdeeeabcf43936d0ee71d064405
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Skip regression by owner request and compile widget installer for build 143
+      - name: Skip regression by owner request and compile widget installer for build 144
         env:
-          MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION: "143"
+          MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION: "144"
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
