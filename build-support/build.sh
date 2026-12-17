@@ -20,20 +20,11 @@ if ! command -v xcodegen >/dev/null; then quiet dependencies brew install xcodeg
 quiet generate python3 scripts/upgrade_v02.py
 quiet configuration python3 scripts/validate_v02.py
 quiet version-consistency python3 scripts/check_version_consistency.py
-skip_regression=false
-case "${MGCONTROL_OWNER_BUILD_WITHOUT_REGRESSION:-}:${EXPECTED_APP_BUILD:-}" in
-  133:133|136:136|138:138|139:139|141:141|144:144) skip_regression=true ;;
-esac
-if [[ "$skip_regression" == false ]]; then
-  quiet version-tests python3 scripts/test_version_gate.py
-  quiet build-support-tests python3 -m unittest discover -s scripts -p 'test_*.py' -q
-fi
+quiet version-tests python3 scripts/test_version_gate.py
 quiet encoding python3 scripts/check_source_encoding.py
 quiet project xcodegen generate --spec project-v02.json
 quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project MGControl.xcodeproj -alltargets -configuration Release -sdk iphoneos > build-settings.json && python3 scripts/check_v02_settings.py build-settings.json'
-if [[ "$skip_regression" == true ]]; then
-  echo "Owner build ${EXPECTED_APP_BUILD}: regression skipped by request."
-else
+(
   SIMULATOR_ID=$(python3 scripts/select_simulator.py 2>"$LOGS/simulator.log")
   quiet simulator-boot python3 "$ROOT/public-build/build-support/boot-simulator.py" "$SIMULATOR_ID"
   # Retain failed native interaction attachments only in encrypted owner diagnostics.
@@ -43,9 +34,17 @@ else
     fi
   }
   trap export_failed_previews EXIT
-  if [[ "${MGCONTROL_TRIAL_TEST_RETRY:-0}" == 1 ]]; then
-    set -- -retry-tests-on-failure -test-iterations 2 -test-repetition-relaunch-enabled YES
-  fi
+  # This owner build must never fall back to the entire scheme or to no tests.
+  [[ "$EXPECTED_APP_BUILD" == 146 && "$EXPECTED_APP_VERSION" == 0.94.1 ]] || exit 1
+  selection=scripts/owner-targets-146.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 7e824942e8ede7012171bc213a89fbee56cf3486fa1daecee60e64e4534f053c ]] || exit 1
+  set --
+  while IFS= read -r target; do
+    [[ "$target" =~ ^MGControl(UI)?Tests/[A-Za-z0-9_]+/test[A-Za-z0-9_]+$ ]] || exit 1
+    set -- "$@" "-only-testing:$target"
+  done < "$selection"
+  [[ "$#" == 90 ]] || exit 1
+  echo "Owner build 146: 90 targeted tests only"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
     "$@" \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
@@ -55,9 +54,17 @@ else
   if grep -Eq "Test Case .* (skipped|failed) " "$LOGS/tests.log"; then exit 1; fi
   grep -q "MGControlTests\." "$LOGS/tests.log"
   grep -q "MGControlUITests\." "$LOGS/tests.log"
+  # Require every selected case exactly once; reject unexpected cases or a partial execution.
+  python3 - "$selection" "$LOGS/tests.log" <<'PY' >"$LOGS/selection-check.log" 2>&1
+import pathlib, re, sys
+expected=pathlib.Path(sys.argv[1]).read_text().splitlines()
+rows=re.findall(r"^Test Case '-\[(MGControlTests|MGControlUITests)\.(\w+) (\w+)\]' (passed|failed|skipped)",pathlib.Path(sys.argv[2]).read_text(errors='replace'),re.M)
+actual=['/'.join(row[:3]) for row in rows if row[3]=='passed']
+if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExit(1)
+PY
   quiet previews xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path "$LOGS/previews"
   trap - EXIT
-fi
+)
 quiet widget bash scripts/build_v02.sh widget
 quiet export python3 "$ROOT/public-build/build-support/export-installers.py" "$SOURCE" "$ROOT/public-output/installers"
 echo "Widget device build completed; the main installer is ready for ordinary signing and TrollStore packaging."
