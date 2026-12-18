@@ -11,13 +11,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[supersede owner-run]') }}
 jobs:
   build:
-    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-147-targeted' && github.actor == 'alanpfx'
+    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-148-targeted' && github.actor == 'alanpfx'
     runs-on: macos-15
     timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      EXPECTED_APP_VERSION: "0.94.2"
-      EXPECTED_APP_BUILD: "147"
+      EXPECTED_APP_VERSION: "0.94.3"
+      EXPECTED_APP_BUILD: "148"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
     steps:
       - uses: actions/checkout@v6
@@ -28,12 +28,12 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: 81440f5df1ae875c9aeddd6d95e1cf2f8cc2f9b2
+          ref: fe6fe47f8f560279171c7fd198dda1c55e01b56f
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Targeted checks then compile widget installer for build 147
+      - name: Targeted checks then compile widget installer for build 148
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
