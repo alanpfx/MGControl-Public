@@ -21,6 +21,7 @@ quiet generate python3 scripts/upgrade_v02.py
 quiet configuration python3 scripts/validate_v02.py
 quiet version-consistency python3 scripts/check_version_consistency.py
 quiet version-tests python3 scripts/test_version_gate.py
+quiet build-support-tests python3 -m unittest discover -s scripts -p 'test_*.py' -q
 quiet encoding python3 scripts/check_source_encoding.py
 quiet project xcodegen generate --spec project-v02.json
 quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project MGControl.xcodeproj -alltargets -configuration Release -sdk iphoneos > build-settings.json && python3 scripts/check_v02_settings.py build-settings.json'
@@ -34,17 +35,8 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
     fi
   }
   trap export_failed_previews EXIT
-  # This owner build must never fall back to the entire scheme or to no tests.
-  [[ "$EXPECTED_APP_BUILD" == 151 && "$EXPECTED_APP_VERSION" == 0.94.6 ]] || exit 1
-  selection=scripts/owner-targets-151.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == ec33bfc40f2d2ace90ee871aa32beff5c942421e08acc503ea56347e2f858ff4 ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 152 && "$EXPECTED_APP_VERSION" == 0.94.7 ]] || exit 1
   set --
-  while IFS= read -r target; do
-    [[ "$target" =~ ^MGControl(UI)?Tests/[A-Za-z0-9_]+/test[A-Za-z0-9_]+$ ]] || exit 1
-    set -- "$@" "-only-testing:$target"
-  done < "$selection"
-  [[ "$#" == 24 ]] || exit 1
-  echo "Owner build 151: 24 targeted tests only"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
     "$@" \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
@@ -54,14 +46,6 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   if grep -Eq "Test Case .* (skipped|failed) " "$LOGS/tests.log"; then exit 1; fi
   grep -q "MGControlTests\." "$LOGS/tests.log"
   grep -q "MGControlUITests\." "$LOGS/tests.log"
-  # Require every selected case exactly once; reject unexpected cases or a partial execution.
-  python3 - "$selection" "$LOGS/tests.log" <<'PY' >"$LOGS/selection-check.log" 2>&1
-import pathlib, re, sys
-expected=pathlib.Path(sys.argv[1]).read_text().splitlines()
-rows=re.findall(r"^Test Case '-\[(MGControlTests|MGControlUITests)\.(\w+) (\w+)\]' (passed|failed|skipped)",pathlib.Path(sys.argv[2]).read_text(errors='replace'),re.M)
-actual=['/'.join(row[:3]) for row in rows if row[3]=='passed']
-if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExit(1)
-PY
   quiet previews xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path "$LOGS/previews"
   trap - EXIT
 )
