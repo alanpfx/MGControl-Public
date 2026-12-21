@@ -35,16 +35,16 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   }
   trap export_failed_previews EXIT
   # This owner build must never fall back to the entire scheme or to no tests.
-  [[ "$EXPECTED_APP_BUILD" == 153 && "$EXPECTED_APP_VERSION" == 0.94.8 ]] || exit 1
-  selection=scripts/owner-targets-153.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 0694add3953eb07c274ecf1ad89b19732f85da531c2bc56f7cff2094f7bbc906 ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 154 && "$EXPECTED_APP_VERSION" == 0.94.9 ]] || exit 1
+  selection=scripts/owner-targets-154.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 76fed3b6a11c827703328ab6a6d7f4f795c14d22eca6cd99d7fb48bab427ebd6 ]] || exit 1
   set --
   while IFS= read -r target; do
     [[ "$target" =~ ^MGControl(UI)?Tests/[A-Za-z0-9_]+/test[A-Za-z0-9_]+$ ]] || exit 1
     set -- "$@" "-only-testing:$target"
   done < "$selection"
-  [[ "$#" == 18 ]] || exit 1
-  echo "Owner build 153: 18 targeted tests only"
+  [[ "$#" == 12 ]] || exit 1
+  echo "Owner build 154: 12 targeted tests only"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
     "$@" \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
