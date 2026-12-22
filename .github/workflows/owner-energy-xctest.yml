@@ -1,0 +1,85 @@
+name: Owner targeted simulator verification
+on:
+  push:
+    branches: [owner/energy-xctest-20261222]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/energy-xctest-20261222' && github.actor == 'alanpfx'
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - name: Read immutable project using existing read-only checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: alanpfx/MGControl
+          ref: f19974c00984f6737a488ae8a6bccd8d21b16f16
+          token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
+          persist-credentials: false
+          path: _private/source
+          fetch-depth: 1
+      - name: Prepare isolated simulator build
+        working-directory: _private/source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$(git rev-parse HEAD)" == f19974c00984f6737a488ae8a6bccd8d21b16f16 ]]
+          test -x "$DEVELOPER_DIR/usr/bin/xcodebuild"
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen >"$RUNNER_TEMP/dependencies.log" 2>&1; fi
+          python3 scripts/upgrade_v02.py >"$RUNNER_TEMP/prep.log" 2>&1
+          xcodegen generate --spec project-v02.json >>"$RUNNER_TEMP/prep.log" 2>&1
+          sim=$(python3 scripts/select_simulator.py 2>"$RUNNER_TEMP/simulator.log")
+          [[ "$sim" =~ ^[0-9A-Fa-f-]{36}$ ]]
+          echo "$sim" >"$RUNNER_TEMP/sim-id"
+          xcrun simctl boot "$sim" >>"$RUNNER_TEMP/simulator.log" 2>&1 || true
+          xcrun simctl bootstatus "$sim" -b >>"$RUNNER_TEMP/simulator.log" 2>&1
+          echo "Simulator ready"
+      - name: Run exactly three test suites without exporting raw output
+        working-directory: _private/source
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,re,subprocess,sys
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          sim=(temp/'sim-id').read_text().strip()
+          spec=pathlib.Path('.github/workflows/energy-repair-xctest-only.yml').read_text()
+          suites=re.findall(r'-only-testing:MGControlTests/([A-Za-z0-9_]+)\b',spec)
+          assert len(suites)==len(set(suites))==3
+          expected=set(re.findall(r'func\s+(test\w+)\s*\(',pathlib.Path('MGControlTests',suites[0]+'.swift').read_text()))
+          assert len(expected)==6
+          args=['xcodebuild','test','-project','MGControl.xcodeproj','-scheme','MGControl','-configuration','Debug','-destination','platform=iOS Simulator,id='+sim,'-destination-timeout','120','-parallel-testing-enabled','NO','-maximum-concurrent-test-simulator-destinations','1','-test-timeouts-enabled','YES','-default-test-execution-time-allowance','90','-maximum-test-execution-time-allowance','180','-resultBundlePath',str(temp/'Test.xcresult'),'CODE_SIGNING_ALLOWED=NO','CODE_SIGNING_REQUIRED=NO','CODE_SIGN_IDENTITY=']+['-only-testing:MGControlTests/'+s for s in suites]
+          log=temp/'private-xcode.log'
+          with log.open('wb') as f:
+              rc=subprocess.run(args,stdout=f,stderr=subprocess.STDOUT).returncode
+          data=log.read_text(errors='replace')
+          if rc:
+              for m in list(re.finditer(r'([^/\s]+\.swift):(\d+):(\d+): error:',data))[:12]:
+                  print('Private source diagnostic: file fingerprint '+hashlib.sha256(m[1].encode()).hexdigest()[:12]+' line '+m[2]+':'+m[3])
+              print('xcodebuild status:',rc)
+              sys.exit(1)
+          result=subprocess.run(['xcrun','xcresulttool','get','test-results','tests','--path',str(temp/'Test.xcresult'),'--format','json'],capture_output=True)
+          if result.returncode: sys.exit('No readable test receipt')
+          tree=json.loads(result.stdout)
+          hits={c:{} for c in suites}
+          def visit(node,scope=''):
+              if isinstance(node,list):
+                  for x in node: visit(x,scope)
+              elif isinstance(node,dict):
+                  label=str(node.get('nodeIdentifier',''))+' '+str(node.get('name',''))
+                  scope=next((c for c in suites if c in label),scope)
+                  match=re.search(r'\b(test\w+)\s*\(',label)
+                  if scope and match and node.get('nodeType')=='Test Case': hits[scope][match[1]]=node.get('result')
+                  visit(node.get('children',[]),scope)
+                  if 'testNodes' in node: visit(node['testNodes'],scope)
+          visit(tree)
+          passed=all(hits[c] and all(str(v).lower()=='passed' for v in hits[c].values()) for c in suites)
+          complete=set(hits[suites[0]])==expected
+          print('Verification summary: boundary=%d, comparisonA=%d, comparisonB=%d, all_pass=%s, exact_six=%s' % (len(hits[suites[0]]),len(hits[suites[1]]),len(hits[suites[2]]),passed,complete))
+          if not (passed and complete): sys.exit(1)
+          PY
