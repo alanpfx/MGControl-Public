@@ -37,14 +37,14 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   # This owner build must never fall back to the entire scheme or to no tests.
   [[ "$EXPECTED_APP_BUILD" == 155 && "$EXPECTED_APP_VERSION" == 0.95 ]] || exit 1
   selection=scripts/owner-targets-155.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 545ed0e9b3f8432e327868fb9e17bef23a3804c3bad182b4a08d79da57120b71 ]] || exit 1
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == a3756f17a6d98ac6a258f91bb2d3ee21610f75e0d0bffeb194d4d6f8a80b5fa7 ]] || exit 1
   set --
   while IFS= read -r target; do
     [[ "$target" =~ ^MGControl(UI)?Tests/[A-Za-z0-9_]+/test[A-Za-z0-9_]+$ ]] || exit 1
     set -- "$@" "-only-testing:$target"
   done < "$selection"
-  [[ "$#" == 176 ]] || exit 1
-  echo "Owner build 155: 176 targeted tests before regression"
+  [[ "$#" == 177 ]] || exit 1
+  echo "Owner build 155: 177 targeted tests before regression"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
     "$@" \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
