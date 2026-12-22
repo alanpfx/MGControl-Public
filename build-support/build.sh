@@ -35,16 +35,16 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   }
   trap export_failed_previews EXIT
   # This owner build must never fall back to the entire scheme or to no tests.
-  [[ "$EXPECTED_APP_BUILD" == 154 && "$EXPECTED_APP_VERSION" == 0.94.9 ]] || exit 1
-  selection=scripts/owner-targets-154.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 76fed3b6a11c827703328ab6a6d7f4f795c14d22eca6cd99d7fb48bab427ebd6 ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 155 && "$EXPECTED_APP_VERSION" == 0.95 ]] || exit 1
+  selection=scripts/owner-targets-155.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 545ed0e9b3f8432e327868fb9e17bef23a3804c3bad182b4a08d79da57120b71 ]] || exit 1
   set --
   while IFS= read -r target; do
     [[ "$target" =~ ^MGControl(UI)?Tests/[A-Za-z0-9_]+/test[A-Za-z0-9_]+$ ]] || exit 1
     set -- "$@" "-only-testing:$target"
   done < "$selection"
-  [[ "$#" == 12 ]] || exit 1
-  echo "Owner build 154: 12 targeted tests only"
+  [[ "$#" == 176 ]] || exit 1
+  echo "Owner build 155: 176 targeted tests before regression"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
     "$@" \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
@@ -62,6 +62,18 @@ rows=re.findall(r"^Test Case '-\[(MGControlTests|MGControlUITests)\.(\w+) (\w+)\
 actual=['/'.join(row[:3]) for row in rows if row[3]=='passed']
 if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExit(1)
 PY
+  mv "$LOGS/tests.log" "$LOGS/targeted.log"
+  mv build/Tests.xcresult build/Targeted.xcresult
+  echo "Targeted checks passed. Starting full regression."
+  quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
+    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
+    -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
+    -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+  if grep -Eq "Test Case .* (skipped|failed) " "$LOGS/tests.log"; then exit 1; fi
+  grep -q "MGControlTests\." "$LOGS/tests.log"
+  grep -q "MGControlUITests\." "$LOGS/tests.log"
+  grep -q 'TEST SUCCEEDED' "$LOGS/tests.log"
   quiet previews xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path "$LOGS/previews"
   trap - EXIT
 )
