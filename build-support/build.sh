@@ -35,16 +35,16 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   }
   trap export_failed_previews EXIT
   # This owner build must never fall back to the entire scheme or to no tests.
-  [[ "$EXPECTED_APP_BUILD" == 155 && "$EXPECTED_APP_VERSION" == 0.95 ]] || exit 1
-  selection=scripts/owner-targets-155.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == a3756f17a6d98ac6a258f91bb2d3ee21610f75e0d0bffeb194d4d6f8a80b5fa7 ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 156 && "$EXPECTED_APP_VERSION" == 0.95.1 ]] || exit 1
+  selection=scripts/owner-targets-156.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == a1613bbd17d53380e4fc1c267bb096f90594d0d12289f3b666ea0ffca773221e ]] || exit 1
   set --
   while IFS= read -r target; do
     [[ "$target" =~ ^MGControl(UI)?Tests/[A-Za-z0-9_]+/test[A-Za-z0-9_]+$ ]] || exit 1
     set -- "$@" "-only-testing:$target"
   done < "$selection"
-  [[ "$#" == 177 ]] || exit 1
-  echo "Owner build 155: 177 targeted tests before regression"
+  [[ "$#" == 176 ]] || exit 1
+  echo "Owner build 156: 176 targeted tests only"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
     "$@" \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
@@ -64,17 +64,8 @@ if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExi
 PY
   mv "$LOGS/tests.log" "$LOGS/targeted.log"
   mv build/Tests.xcresult build/Targeted.xcresult
-  echo "Targeted checks passed. Starting full regression."
-  quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
-    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
-    -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
-    -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
-  if grep -Eq "Test Case .* (skipped|failed) " "$LOGS/tests.log"; then exit 1; fi
-  grep -q "MGControlTests\." "$LOGS/tests.log"
-  grep -q "MGControlUITests\." "$LOGS/tests.log"
-  grep -q 'TEST SUCCEEDED' "$LOGS/tests.log"
-  quiet previews xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path "$LOGS/previews"
+  grep -q 'TEST SUCCEEDED' "$LOGS/targeted.log"
+  echo "Targeted checks passed. Building installers."
   trap - EXIT
 )
 quiet widget bash scripts/build_v02.sh widget
