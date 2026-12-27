@@ -35,7 +35,7 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   }
   trap export_failed_previews EXIT
   # This owner build must never fall back to the entire scheme or to no tests.
-  [[ "$EXPECTED_APP_BUILD" == 158 && "$EXPECTED_APP_VERSION" == 0.95.2 ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 158 && "$EXPECTED_APP_VERSION" == 0.95.3 ]] || exit 1
   selection=scripts/owner-targets-158.txt
   [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 4e1f71fe4c14e4725de1a11ce61cd0df0bca210068bf91d5027c4ff3b880274c ]] || exit 1
   set --
