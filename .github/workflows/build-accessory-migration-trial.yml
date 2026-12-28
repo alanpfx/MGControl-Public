@@ -18,7 +18,7 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       EXPECTED_APP_VERSION: "0.95.5"
       EXPECTED_APP_BUILD: "160"
-      MGCONTROL_ACCESSORY_MIGRATION: "0"
+      MGCONTROL_ACCESSORY_MIGRATION: "1"
     steps:
       - uses: actions/checkout@v6
         with:
