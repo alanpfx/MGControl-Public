@@ -34,9 +34,19 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
     fi
   }
   trap export_failed_previews EXIT
-  [[ "$EXPECTED_APP_BUILD" == 160 && "$EXPECTED_APP_VERSION" == 0.95.5 ]] || exit 1
-  echo "Owner build 160: full scheme regression"
+  # This owner build must never fall back to the entire scheme or to no tests.
+  [[ "$EXPECTED_APP_BUILD" == 161 && "$EXPECTED_APP_VERSION" == 0.95.6 ]] || exit 1
+  selection=scripts/owner-targets-161.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == aace3a7fd6537b096ad29a470a79e6315d64d1ef859a179ae3a081402b56b40b ]] || exit 1
+  set --
+  while IFS= read -r target; do
+    [[ "$target" =~ ^MGControl(UI)?Tests/[A-Za-z0-9_]+/test[A-Za-z0-9_]+$ ]] || exit 1
+    set -- "$@" "-only-testing:$target"
+  done < "$selection"
+  [[ "$#" == 35 ]] || exit 1
+  echo "Owner build 161: 35 targeted tests only"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
+    "$@" \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
     -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
@@ -44,8 +54,18 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   if grep -Eq "Test Case .* (skipped|failed) " "$LOGS/tests.log"; then exit 1; fi
   grep -q "MGControlTests\." "$LOGS/tests.log"
   grep -q "MGControlUITests\." "$LOGS/tests.log"
-  grep -q 'TEST SUCCEEDED' "$LOGS/tests.log"
-  echo "Full regression passed. Building installers."
+  # Require every selected case exactly once; reject unexpected cases or a partial execution.
+  python3 - "$selection" "$LOGS/tests.log" <<'PY' >"$LOGS/selection-check.log" 2>&1
+import pathlib, re, sys
+expected=pathlib.Path(sys.argv[1]).read_text().splitlines()
+rows=re.findall(r"^Test Case '-\[(MGControlTests|MGControlUITests)\.(\w+) (\w+)\]' (passed|failed|skipped)",pathlib.Path(sys.argv[2]).read_text(errors='replace'),re.M)
+actual=['/'.join(row[:3]) for row in rows if row[3]=='passed']
+if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExit(1)
+PY
+  mv "$LOGS/tests.log" "$LOGS/targeted.log"
+  mv build/Tests.xcresult build/Targeted.xcresult
+  grep -q 'TEST SUCCEEDED' "$LOGS/targeted.log"
+  echo "Targeted checks passed. Building installers."
   trap - EXIT
 )
 quiet widget bash scripts/build_v02.sh widget
