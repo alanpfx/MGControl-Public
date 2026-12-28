@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: f085c42e4296efff23defe762412aef7571bac6c
+          ref: 53557481888a80e71b6d838a6741ed3fdf1e2f06
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
