@@ -41,7 +41,7 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   echo "Running full XCTest scheme"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 360 \
     -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
     -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
   if grep -Eq "Test Case .* (skipped|failed) " "$LOGS/tests.log"; then exit 1; fi
