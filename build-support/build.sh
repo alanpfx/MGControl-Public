@@ -34,19 +34,12 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
     fi
   }
   trap export_failed_previews EXIT
-  # This owner build must never fall back to the entire scheme or to no tests.
-  [[ "$EXPECTED_APP_BUILD" == 161 && "$EXPECTED_APP_VERSION" == 0.95.6 ]] || exit 1
-  selection=scripts/owner-targets-161.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == aace3a7fd6537b096ad29a470a79e6315d64d1ef859a179ae3a081402b56b40b ]] || exit 1
-  set --
-  while IFS= read -r target; do
-    [[ "$target" =~ ^MGControl(UI)?Tests/[A-Za-z0-9_]+/test[A-Za-z0-9_]+$ ]] || exit 1
-    set -- "$@" "-only-testing:$target"
-  done < "$selection"
-  [[ "$#" == 35 ]] || exit 1
-  echo "Owner build 161: 35 targeted tests only"
+  [[ "$EXPECTED_APP_BUILD" == 162 && "$EXPECTED_APP_VERSION" == 0.95.7 ]] || exit 1
+  selection=scripts/full-162.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == fae4b0b4364932abac91ba0be6a5933f1747037ac46e4cb79bee3bf131dc331f ]] || exit 1
+  quiet lab python3 scripts/check_tailgate_shortcut.py
+  echo "Running full XCTest scheme"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
-    "$@" \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 180 \
     -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
@@ -62,10 +55,10 @@ rows=re.findall(r"^Test Case '-\[(MGControlTests|MGControlUITests)\.(\w+) (\w+)\
 actual=['/'.join(row[:3]) for row in rows if row[3]=='passed']
 if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExit(1)
 PY
-  mv "$LOGS/tests.log" "$LOGS/targeted.log"
-  mv build/Tests.xcresult build/Targeted.xcresult
-  grep -q 'TEST SUCCEEDED' "$LOGS/targeted.log"
-  echo "Targeted checks passed. Building installers."
+  mv "$LOGS/tests.log" "$LOGS/full.log"
+  mv build/Tests.xcresult build/Full.xcresult
+  grep -q 'TEST SUCCEEDED' "$LOGS/full.log"
+  echo "Full checks passed. Building installers."
   trap - EXIT
 )
 quiet widget bash scripts/build_v02.sh widget
