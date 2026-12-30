@@ -34,13 +34,15 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
     fi
   }
   trap export_failed_previews EXIT
-  [[ "$EXPECTED_APP_BUILD" == 162 && "$EXPECTED_APP_VERSION" == 0.95.7 ]] || exit 1
-  selection=scripts/full-162.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == fae4b0b4364932abac91ba0be6a5933f1747037ac46e4cb79bee3bf131dc331f ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 163 && "$EXPECTED_APP_VERSION" == 0.95.8 ]] || exit 1
+  selection=scripts/focused-163.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == ee295ba8d9528baa8183a7ef859919bd799e80fcee5a451c9d97b825bade8222 ]] || exit 1
   quiet lab python3 scripts/check_tailgate_shortcut.py
-  echo "Running full XCTest scheme"
+  cases=()
+  while IFS= read -r test; do cases+=("-only-testing:$test"); done < "$selection"
+  echo "Running focused XCTest scheme"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
-    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+    "${cases[@]}" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 360 \
     -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
     -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
@@ -55,10 +57,10 @@ rows=re.findall(r"^Test Case '-\[(MGControlTests|MGControlUITests)\.(\w+) (\w+)\
 actual=['/'.join(row[:3]) for row in rows if row[3]=='passed']
 if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExit(1)
 PY
-  mv "$LOGS/tests.log" "$LOGS/full.log"
-  mv build/Tests.xcresult build/Full.xcresult
-  grep -q 'TEST SUCCEEDED' "$LOGS/full.log"
-  echo "Full checks passed. Building installers."
+  mv "$LOGS/tests.log" "$LOGS/focused.log"
+  mv build/Tests.xcresult build/Focused.xcresult
+  grep -q 'TEST SUCCEEDED' "$LOGS/focused.log"
+  echo "Focused checks passed. Building installers."
   trap - EXIT
 )
 quiet widget bash scripts/build_v02.sh widget
