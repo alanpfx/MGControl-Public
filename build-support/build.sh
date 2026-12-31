@@ -34,9 +34,9 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
     fi
   }
   trap export_failed_previews EXIT
-  [[ "$EXPECTED_APP_BUILD" == 163 && "$EXPECTED_APP_VERSION" == 0.95.8 ]] || exit 1
-  selection=scripts/focused-163.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == ee295ba8d9528baa8183a7ef859919bd799e80fcee5a451c9d97b825bade8222 ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 164 && "$EXPECTED_APP_VERSION" == 0.95.9 ]] || exit 1
+  selection=scripts/focused-164.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == c869bc2afc8267cfcf121718fe9b693566a447fa0e159e5cd9daa9fb4d3fab91 ]] || exit 1
   quiet lab python3 scripts/check_tailgate_shortcut.py
   cases=()
   while IFS= read -r test; do cases+=("-only-testing:$test"); done < "$selection"
