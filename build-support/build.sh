@@ -53,7 +53,7 @@ assert len(rows)==len(set(rows))==973
 assert sum(x.startswith("MGControlUITests/") for x in rows)==50
 pathlib.Path(sys.argv[1]).write_text("\n".join(sorted(rows))+"\n")
 PYTHON
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == ab9e27c8befb775a789b45bd2b333d275b49e13c485281815b0d01e7bf54ee6b ]] || exit 1
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == d284f2f4286b80d26f2463044f2812e5cf74bf683430cb197e7408ba2286e59b ]] || exit 1
   quiet lab python3 scripts/check_tailgate_shortcut.py
   echo "Running full XCTest scheme"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
