@@ -1,4 +1,4 @@
-name: Full regression owner MGControl build 166
+name: Build owner MGControl installers
 on:
   workflow_dispatch:
   push:
@@ -11,13 +11,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[supersede owner-run]') }}
 jobs:
   build:
-    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-166-full' && github.actor == 'alanpfx'
+    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-167-full' && github.actor == 'alanpfx'
     runs-on: macos-15-intel
     timeout-minutes: 180
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      EXPECTED_APP_VERSION: "0.96"
-      EXPECTED_APP_BUILD: "166"
+      EXPECTED_APP_VERSION: "0.96.1"
+      EXPECTED_APP_BUILD: "167"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
     steps:
       - uses: actions/checkout@v6
@@ -28,13 +28,42 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: c7c18422da5327d862a7173478e7ed80ff78dad0
+          ref: 02f0682d9f3663806435b680c8d965b1ba28ccb3
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Full regression only for build 166
+      - name: Full regression then compile widget installer for build 167
         run: bash public-build/build-support/build.sh
+      - name: Prepare owner-only packages
+        env:
+          APP_VERSION: ${{ env.EXPECTED_APP_VERSION }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p _private/trial public-output/trial
+          name="MGControl-V${APP_VERSION}-widget-ready-unsigned.ipa"
+          trollstore_name="MGControl-V${APP_VERSION}-widget-trollstore-appgroups.ipa"
+          export TROLLSTORE_LOCAL_INSTALLER="$PWD/_private/trial/$name"
+          python3 public-build/build-support/login_bootstrap.py package \
+            "public-output/installers/MGControl-V${APP_VERSION}-widget-unsigned.ipa" "$TROLLSTORE_LOCAL_INSTALLER"
+          python3 public-build/build-support/trollstore-appgroups.py > _private/logs/trollstore-trial.log 2>&1
+          cp "appgroups-output/$trollstore_name" \
+            appgroups-output/SHA256SUMS-trollstore-appgroups.txt \
+            appgroups-output/TrollStore-AppGroups-verification.json _private/trial/
+          python3 public-build/build-support/login_bootstrap.py verify-pair \
+            "$TROLLSTORE_LOCAL_INSTALLER" "_private/trial/$trollstore_name"
+          (cd _private/trial && shasum -a 256 "$name" > SHA256SUMS.txt)
+          tar -czf _private/trial-installers.tar.gz -C _private/trial .
+          openssl cms -encrypt -binary -aes-256-cbc -outform DER \
+            -in _private/trial-installers.tar.gz -out public-output/trial/trial-installers.p7m \
+            public-build/build-support/diagnostics-build66-certificate.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MGControl-accessory-migration-trial-encrypted
+          path: public-output/trial/trial-installers.p7m
+          if-no-files-found: error
+          retention-days: 3
       - name: Encrypt owner diagnostics
         if: always()
         run: bash public-build/build-support/encrypt-diagnostics.sh
