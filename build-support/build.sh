@@ -55,6 +55,7 @@ pathlib.Path(sys.argv[1]).write_text("\n".join(sorted(rows))+"\n")
 PYTHON
   [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == d284f2f4286b80d26f2463044f2812e5cf74bf683430cb197e7408ba2286e59b ]] || exit 1
   quiet lab python3 scripts/check_tailgate_shortcut.py
+  quiet focused-check bash scripts/test_home_focus.sh "$SIMULATOR_ID"
   echo "Running full XCTest scheme"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
     -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
