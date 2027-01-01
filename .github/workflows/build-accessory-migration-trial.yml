@@ -1,4 +1,4 @@
-name: Build owner MGControl installers
+name: Full regression owner MGControl build 166
 on:
   workflow_dispatch:
   push:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[supersede owner-run]') }}
 jobs:
   build:
-    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-166-focused' && github.actor == 'alanpfx'
+    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-166-full' && github.actor == 'alanpfx'
     runs-on: macos-15-intel
     timeout-minutes: 180
     env:
@@ -33,37 +33,8 @@ jobs:
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Focused regression then compile widget installer for build 166
+      - name: Full regression only for build 166
         run: bash public-build/build-support/build.sh
-      - name: Prepare owner-only packages
-        env:
-          APP_VERSION: ${{ env.EXPECTED_APP_VERSION }}
-        run: |
-          set -euo pipefail
-          umask 077
-          mkdir -p _private/trial public-output/trial
-          name="MGControl-V${APP_VERSION}-widget-ready-unsigned.ipa"
-          trollstore_name="MGControl-V${APP_VERSION}-widget-trollstore-appgroups.ipa"
-          export TROLLSTORE_LOCAL_INSTALLER="$PWD/_private/trial/$name"
-          python3 public-build/build-support/login_bootstrap.py package \
-            "public-output/installers/MGControl-V${APP_VERSION}-widget-unsigned.ipa" "$TROLLSTORE_LOCAL_INSTALLER"
-          python3 public-build/build-support/trollstore-appgroups.py > _private/logs/trollstore-trial.log 2>&1
-          cp "appgroups-output/$trollstore_name" \
-            appgroups-output/SHA256SUMS-trollstore-appgroups.txt \
-            appgroups-output/TrollStore-AppGroups-verification.json _private/trial/
-          python3 public-build/build-support/login_bootstrap.py verify-pair \
-            "$TROLLSTORE_LOCAL_INSTALLER" "_private/trial/$trollstore_name"
-          (cd _private/trial && shasum -a 256 "$name" > SHA256SUMS.txt)
-          tar -czf _private/trial-installers.tar.gz -C _private/trial .
-          openssl cms -encrypt -binary -aes-256-cbc -outform DER \
-            -in _private/trial-installers.tar.gz -out public-output/trial/trial-installers.p7m \
-            public-build/build-support/diagnostics-build66-certificate.pem
-      - uses: actions/upload-artifact@v4
-        with:
-          name: MGControl-accessory-migration-trial-encrypted
-          path: public-output/trial/trial-installers.p7m
-          if-no-files-found: error
-          retention-days: 3
       - name: Encrypt owner diagnostics
         if: always()
         run: bash public-build/build-support/encrypt-diagnostics.sh

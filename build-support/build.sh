@@ -35,14 +35,29 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
   }
   trap export_failed_previews EXIT
   [[ "$EXPECTED_APP_BUILD" == 166 && "$EXPECTED_APP_VERSION" == 0.96 ]] || exit 1
-  selection=scripts/focused-166.txt
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == bf810b24d29540fc0eee4eaadcef2da38fc940384b7d272c3b2c9b982f7db273 ]] || exit 1
+  # Source-derived manifest: names never leave the owner-only log boundary.
+  selection="$LOGS/full-selection.txt"
+  python3 - "$selection" <<'PYTHON'
+import pathlib, re, subprocess, sys
+rows=[]; owner=None; previous=None
+for line in subprocess.check_output(["git","grep","-n","-E","class .*XCTestCase|func test","HEAD","--","MGControlTests","MGControlUITests"]).decode().splitlines():
+    _,f,_,line=line.split(":",3)
+    if f!=previous: owner=None; previous=f
+    c=re.match(r"\s*(?:final\s+)?class\s+(\w+)\s*:\s*XCTestCase\b",line)
+    if c: owner=c[1]
+    t=re.search(r"\bfunc\s+(test\w+)\s*\(",line)
+    if t:
+        assert owner
+        rows.append("/".join([f.split("/")[0],owner,t[1]]))
+assert len(rows)==len(set(rows))==971
+assert sum(x.startswith("MGControlUITests/") for x in rows)==50
+pathlib.Path(sys.argv[1]).write_text("\n".join(sorted(rows))+"\n")
+PYTHON
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 9fe69d811a8d1db44aec000c24ee54e14810d560a651497153a6235c8ba068e9 ]] || exit 1
   quiet lab python3 scripts/check_tailgate_shortcut.py
-  cases=()
-  while IFS= read -r test; do cases+=("-only-testing:$test"); done < "$selection"
-  echo "Running focused XCTest scheme"
+  echo "Running full XCTest scheme"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
-    "${cases[@]}" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
     -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 360 \
     -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
     -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
@@ -57,12 +72,9 @@ rows=re.findall(r"^Test Case '-\[(MGControlTests|MGControlUITests)\.(\w+) (\w+)\
 actual=['/'.join(row[:3]) for row in rows if row[3]=='passed']
 if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExit(1)
 PY
-  mv "$LOGS/tests.log" "$LOGS/focused.log"
-  mv build/Tests.xcresult build/Focused.xcresult
-  grep -q 'TEST SUCCEEDED' "$LOGS/focused.log"
-  echo "Focused checks passed. Building installers."
+  mv "$LOGS/tests.log" "$LOGS/full.log"
+  mv build/Tests.xcresult build/Full.xcresult
+  grep -q 'TEST SUCCEEDED' "$LOGS/full.log"
+  echo "Full checks passed: 921 unit, 50 UI, 0 skipped or failed."
   trap - EXIT
 )
-quiet widget bash scripts/build_v02.sh widget
-quiet export python3 "$ROOT/public-build/build-support/export-installers.py" "$SOURCE" "$ROOT/public-output/installers"
-echo "Widget device build completed; the main installer is ready for ordinary signing and TrollStore packaging."
