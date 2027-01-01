@@ -34,7 +34,7 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
     fi
   }
   trap export_failed_previews EXIT
-  [[ "$EXPECTED_APP_BUILD" == 166 && "$EXPECTED_APP_VERSION" == 0.96 ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 167 && "$EXPECTED_APP_VERSION" == 0.96.1 ]] || exit 1
   # Source-derived manifest: names never leave the owner-only log boundary.
   selection="$LOGS/full-selection.txt"
   python3 - "$selection" <<'PYTHON'
@@ -49,11 +49,11 @@ for line in subprocess.check_output(["git","grep","-n","-E","class .*XCTestCase|
     if t:
         assert owner
         rows.append("/".join([f.split("/")[0],owner,t[1]]))
-assert len(rows)==len(set(rows))==971
+assert len(rows)==len(set(rows))==973
 assert sum(x.startswith("MGControlUITests/") for x in rows)==50
 pathlib.Path(sys.argv[1]).write_text("\n".join(sorted(rows))+"\n")
 PYTHON
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == 9fe69d811a8d1db44aec000c24ee54e14810d560a651497153a6235c8ba068e9 ]] || exit 1
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == ab9e27c8befb775a789b45bd2b333d275b49e13c485281815b0d01e7bf54ee6b ]] || exit 1
   quiet lab python3 scripts/check_tailgate_shortcut.py
   echo "Running full XCTest scheme"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
@@ -75,6 +75,9 @@ PY
   mv "$LOGS/tests.log" "$LOGS/full.log"
   mv build/Tests.xcresult build/Full.xcresult
   grep -q 'TEST SUCCEEDED' "$LOGS/full.log"
-  echo "Full checks passed: 921 unit, 50 UI, 0 skipped or failed."
+  echo "Full checks passed: 923 unit, 50 UI, 0 skipped or failed."
   trap - EXIT
 )
+quiet widget bash scripts/build_v02.sh widget
+quiet export python3 "$ROOT/public-build/build-support/export-installers.py" "$SOURCE" "$ROOT/public-output/installers"
+echo "Widget device build completed; the main installer is ready for ordinary signing and TrollStore packaging."
