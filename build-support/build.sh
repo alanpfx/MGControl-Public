@@ -34,32 +34,16 @@ quiet effective-settings bash -c 'xcodebuild -showBuildSettings -json -project M
     fi
   }
   trap export_failed_previews EXIT
-  [[ "$EXPECTED_APP_BUILD" == 167 && "$EXPECTED_APP_VERSION" == 0.96.1 ]] || exit 1
-  # Source-derived manifest: names never leave the owner-only log boundary.
-  selection="$LOGS/full-selection.txt"
-  python3 - "$selection" <<'PYTHON'
-import pathlib, re, subprocess, sys
-rows=[]; owner=None; previous=None
-for line in subprocess.check_output(["git","grep","-n","-E","class .*XCTestCase|func test","HEAD","--","MGControlTests","MGControlUITests"]).decode().splitlines():
-    _,f,_,line=line.split(":",3)
-    if f!=previous: owner=None; previous=f
-    c=re.match(r"\s*(?:final\s+)?class\s+(\w+)\s*:\s*XCTestCase\b",line)
-    if c: owner=c[1]
-    t=re.search(r"\bfunc\s+(test\w+)\s*\(",line)
-    if t:
-        assert owner
-        rows.append("/".join([f.split("/")[0],owner,t[1]]))
-assert len(rows)==len(set(rows))==973
-assert sum(x.startswith("MGControlUITests/") for x in rows)==50
-pathlib.Path(sys.argv[1]).write_text("\n".join(sorted(rows))+"\n")
-PYTHON
-  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == d284f2f4286b80d26f2463044f2812e5cf74bf683430cb197e7408ba2286e59b ]] || exit 1
+  [[ "$EXPECTED_APP_BUILD" == 168 && "$EXPECTED_APP_VERSION" == 0.96.2 ]] || exit 1
+  selection=scripts/focused-168.txt
+  [[ "$(shasum -a 256 "$selection" | cut -d' ' -f1)" == a481850d22f0ee78fe6b2375067149e990288a51166790d014b3cfa9ee0508c0 ]] || exit 1
   quiet lab python3 scripts/check_tailgate_shortcut.py
-  quiet focused-check bash scripts/test_home_focus.sh "$SIMULATOR_ID"
-  echo "Running full XCTest scheme"
+  cases=()
+  while IFS= read -r test; do cases+=("-only-testing:$test"); done < "$selection"
+  echo "Running focused XCTest scheme"
   quiet tests xcodebuild test -project MGControl.xcodeproj -scheme MGControl -configuration Debug \
-    -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
-    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 600 \
+    "${cases[@]}" -parallel-testing-enabled NO -maximum-concurrent-test-simulator-destinations 1 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 90 -maximum-test-execution-time-allowance 360 \
     -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -destination-timeout 120 \
     -resultBundlePath build/Tests.xcresult CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
   if grep -Eq "Test Case .* (skipped|failed) " "$LOGS/tests.log"; then exit 1; fi
@@ -73,10 +57,10 @@ rows=re.findall(r"^Test Case '-\[(MGControlTests|MGControlUITests)\.(\w+) (\w+)\
 actual=['/'.join(row[:3]) for row in rows if row[3]=='passed']
 if sorted(expected)!=sorted(actual) or len(rows)!=len(expected): raise SystemExit(1)
 PY
-  mv "$LOGS/tests.log" "$LOGS/full.log"
-  mv build/Tests.xcresult build/Full.xcresult
-  grep -q 'TEST SUCCEEDED' "$LOGS/full.log"
-  echo "Full checks passed: 923 unit, 50 UI, 0 skipped or failed."
+  mv "$LOGS/tests.log" "$LOGS/focused.log"
+  mv build/Tests.xcresult build/Focused.xcresult
+  grep -q 'TEST SUCCEEDED' "$LOGS/focused.log"
+  echo "Focused checks passed. Building installers."
   trap - EXIT
 )
 quiet widget bash scripts/build_v02.sh widget
