@@ -11,13 +11,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[supersede owner-run]') }}
 jobs:
   build:
-    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-168-ble' && github.actor == 'alanpfx'
+    if: github.repository == 'alanpfx/MGControl-Public' && github.ref == 'refs/heads/owner/build-169-ble' && github.actor == 'alanpfx'
     runs-on: macos-15-intel
     timeout-minutes: 180
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      EXPECTED_APP_VERSION: "0.96.2"
-      EXPECTED_APP_BUILD: "168"
+      EXPECTED_APP_VERSION: "0.96.3"
+      EXPECTED_APP_BUILD: "169"
       MGCONTROL_ACCESSORY_MIGRATION: "1"
     steps:
       - uses: actions/checkout@v6
@@ -28,12 +28,12 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: alanpfx/MGControl
-          ref: 047d9e55adb86cb1e1abce2699f7f1d6087e3807
+          ref: faeb214fa1ca939ee3f66643698ceb651a611d95
           token: ${{ secrets.MGCONTROL_SOURCE_TOKEN }}
           persist-credentials: false
           path: _private/source
           fetch-depth: 1
-      - name: Focused Bluetooth checks then compile widget installer for build 168
+      - name: Focused Bluetooth checks then compile widget installer for build 169
         run: bash public-build/build-support/build.sh
       - name: Prepare owner-only packages
         env:
